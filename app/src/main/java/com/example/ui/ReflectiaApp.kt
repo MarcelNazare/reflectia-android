@@ -332,7 +332,8 @@ private fun AuthenticatedReflectiaShell(
                             photoUrl = photoUrl,
                             onOpenProfile = { showProfileSheet = true },
                             onGeneratePlan = { viewModel.generateGrowthPlan() },
-                            onTogglePractice = { plan, title -> viewModel.togglePractice(plan, title) }
+                            onTogglePractice = { plan, title -> viewModel.togglePractice(plan, title) },
+                            onToggleMilestone = { plan, milestoneId -> viewModel.toggleMilestone(plan, milestoneId) }
                         )
                     }
 

@@ -389,34 +389,27 @@ class ReflectiaRepository(
             val safeTheme = draft.focusTheme.trim().ifBlank { "Cultivating Stillness" }.take(200)
             val safeTradition = draft.tradition.trim().ifBlank { "Stoicism & Mindfulness" }.take(120)
             val safeSynthesis = draft.synthesis.trim().ifBlank { "Continue noticing your thoughts with compassion." }.take(5000)
+            val safeMilestones = draft.milestones.take(10)
             val safePractices = draft.practices.take(10).map { it.trim().take(240) }.filter { it.isNotEmpty() }
             val safeResources = draft.resources.take(10).map { it.trim().take(300) }.filter { it.isNotEmpty() }
 
+            val payload = mapOf(
+                "userId" to uid,
+                "focusTheme" to safeTheme,
+                "tradition" to safeTradition,
+                "synthesis" to safeSynthesis,
+                "milestones" to safeMilestones,
+                "practiceTitles" to safePractices,
+                "completedPractices" to emptyList<String>(),
+                "resources" to safeResources,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+
             if (existing.exists()) {
-                docRef.update(
-                    mapOf(
-                        "focusTheme" to safeTheme,
-                        "tradition" to safeTradition,
-                        "synthesis" to safeSynthesis,
-                        "practiceTitles" to safePractices,
-                        "completedPractices" to emptyList<String>(),
-                        "resources" to safeResources,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                docRef.update(payload).await()
             } else {
                 docRef.set(
-                    mapOf(
-                        "userId" to uid,
-                        "focusTheme" to safeTheme,
-                        "tradition" to safeTradition,
-                        "synthesis" to safeSynthesis,
-                        "practiceTitles" to safePractices,
-                        "completedPractices" to emptyList<String>(),
-                        "resources" to safeResources,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
+                    payload + mapOf("createdAt" to FieldValue.serverTimestamp())
                 ).await()
             }
             Result.success(Unit)
@@ -447,6 +440,34 @@ class ReflectiaRepository(
                 .update(
                     mapOf(
                         "completedPractices" to currentCompleted.take(10),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun toggleMilestoneCompletion(
+        userId: String,
+        plan: GrowthPlan,
+        milestoneId: String
+    ): Result<Unit> {
+        val docPath = "users/$userId/growth_plans/current"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user mismatch" }
+            val updatedMilestones = plan.milestones.map { m ->
+                if (m.id == milestoneId) m.copy(isCompleted = !m.isCompleted) else m
+            }
+            db.collection("users").document(uid).collection("growth_plans").document("current")
+                .update(
+                    mapOf(
+                        "milestones" to updatedMilestones,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()

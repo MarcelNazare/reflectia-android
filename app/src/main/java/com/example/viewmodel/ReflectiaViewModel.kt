@@ -279,6 +279,15 @@ class ReflectiaViewModel(
         }
     }
 
+    fun toggleMilestone(plan: GrowthPlan, milestoneId: String) {
+        viewModelScope.launch {
+            repository.toggleMilestoneCompletion(currentUserId, plan, milestoneId)
+                .onFailure { err ->
+                    _actionError.value = err.localizedMessage ?: "Could not update milestone."
+                }
+        }
+    }
+
     fun shareExistingThought(thought: Thought) {
         viewModelScope.launch {
             val alias = (userProfile.value as? UiState.Success)?.data?.anonymousAlias

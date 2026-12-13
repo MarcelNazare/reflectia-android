@@ -22,9 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.AiUiState
 import com.example.core.UiState
+import com.example.model.GrowthMilestone
 import com.example.model.GrowthPlan
 import com.example.ui.components.UserAvatar
 import com.example.ui.theme.NewsreaderSerifFamily
@@ -57,6 +60,7 @@ fun GrowthScreen(
     onOpenProfile: () -> Unit,
     onGeneratePlan: () -> Unit,
     onTogglePractice: (GrowthPlan, String) -> Unit,
+    onToggleMilestone: (GrowthPlan, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -84,7 +88,7 @@ fun GrowthScreen(
                     UserAvatar(displayName = displayName, photoUrl = photoUrl, size = 34)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "personal growth",
+                        text = "growth roadmap",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -108,7 +112,7 @@ fun GrowthScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Synthesize")
+                        Text("Synthesize Roadmap")
                     }
                 }
             }
@@ -147,7 +151,7 @@ fun GrowthScreen(
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
-                                    text = "Pathways",
+                                    text = "Roadmap",
                                     style = MaterialTheme.typography.displayLarge,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
@@ -184,21 +188,21 @@ fun GrowthScreen(
                                         verticalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Spa,
+                                            imageVector = Icons.Rounded.Timeline,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.size(30.dp)
                                         )
                                         Text(
-                                            text = "Craft your personalized growth plan",
+                                            text = "Craft your personalized growth roadmap",
                                             style = MaterialTheme.typography.headlineMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = if (thoughtCount > 0) {
-                                                "Gemini will synthesize your $thoughtCount recorded reflection(s) into daily philosophical practices and curated readings."
+                                                "Gemini will synthesize your $thoughtCount recorded reflection(s) into a sequenced roadmap with actionable developmental milestones and daily philosophical practices."
                                             } else {
-                                                "Gemini can create a foundational mindfulness and philosophical growth plan tailored to where you are beginning."
+                                                "Gemini can build a foundational mindfulness and philosophical roadmap tailored to where you are beginning."
                                             },
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -215,7 +219,7 @@ fun GrowthScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(Modifier.width(8.dp))
-                                            Text("Generate Growth Plan")
+                                            Text("Generate Growth Roadmap")
                                         }
                                     }
                                 }
@@ -232,16 +236,30 @@ fun GrowthScreen(
                                         modifier = Modifier.padding(22.dp),
                                         verticalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
-                                            shape = RoundedCornerShape(50)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = plan.tradition,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.secondary,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                            )
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
+                                                shape = RoundedCornerShape(50)
+                                            ) {
+                                                Text(
+                                                    text = plan.tradition,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                                )
+                                            }
+                                            if (plan.milestones.isNotEmpty()) {
+                                                val completedMilestones = plan.milestones.count { it.isCompleted }
+                                                Text(
+                                                    text = "$completedMilestones / ${plan.milestones.size} Milestones",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
                                         }
 
                                         Text(
@@ -258,21 +276,21 @@ fun GrowthScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
 
-                                        if (plan.practiceTitles.isNotEmpty()) {
-                                            val doneCount = plan.practiceTitles.count { it in plan.completedPractices }
-                                            val progress = doneCount.toFloat() / plan.practiceTitles.size.toFloat()
+                                        if (plan.milestones.isNotEmpty()) {
+                                            val doneCount = plan.milestones.count { it.isCompleted }
+                                            val progress = doneCount.toFloat() / plan.milestones.size.toFloat()
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Text(
-                                                        text = "PRACTICE PROGRESS",
+                                                        text = "ROADMAP PROGRESS",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.primary
                                                     )
                                                     Text(
-                                                        text = "$doneCount / ${plan.practiceTitles.size}",
+                                                        text = "${(progress * 100).toInt()}%",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -291,12 +309,51 @@ fun GrowthScreen(
                                 }
                             }
 
+                            if (plan.milestones.isNotEmpty()) {
+                                item(key = "milestones_header") {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Timeline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "DEVELOPMENTAL MILESTONES",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                items(plan.milestones, key = { it.id.ifBlank { it.milestoneTitle } }) { milestone ->
+                                    MilestoneCard(
+                                        milestone = milestone,
+                                        onToggle = { onToggleMilestone(plan, milestone.id) }
+                                    )
+                                }
+                            }
+
                             item(key = "practices_header") {
-                                Text(
-                                    text = "DAILY PRACTICES",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Spa,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "DAILY PRACTICES",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
 
                             items(plan.practiceTitles, key = { it }) { practice ->
@@ -397,6 +454,99 @@ fun GrowthScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MilestoneCard(
+    milestone: GrowthMilestone,
+    onToggle: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            0.5.dp,
+            if (milestone.isCompleted) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
+            else MaterialTheme.colorScheme.outline
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .testTag("milestone_item_${milestone.hashCode()}")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = milestone.phaseTitle.ifBlank { "Phase ${milestone.phaseNumber}" },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (milestone.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = if (milestone.isCompleted) "Milestone completed" else "Mark milestone complete",
+                    tint = if (milestone.isCompleted) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                text = milestone.milestoneTitle,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (milestone.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+            )
+
+            if (milestone.description.isNotBlank()) {
+                Text(
+                    text = milestone.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (milestone.associatedPractice.isNotBlank()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Flag,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Practice: ${milestone.associatedPractice}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }

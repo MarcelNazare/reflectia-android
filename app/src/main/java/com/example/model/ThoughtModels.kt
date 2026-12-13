@@ -42,12 +42,25 @@ data class Thought(
 
 @Keep
 @IgnoreExtraProperties
+data class GrowthMilestone(
+    val id: String = "",
+    val phaseNumber: Int = 1,
+    val phaseTitle: String = "",
+    val milestoneTitle: String = "",
+    val description: String = "",
+    val associatedPractice: String = "",
+    val isCompleted: Boolean = false
+)
+
+@Keep
+@IgnoreExtraProperties
 data class GrowthPlan(
     @DocumentId val id: String = "",
     val userId: String = "",
     val focusTheme: String = "",
     val tradition: String = "",
     val synthesis: String = "",
+    val milestones: List<GrowthMilestone> = emptyList(),
     val practiceTitles: List<String> = emptyList(),
     val completedPractices: List<String> = emptyList(),
     val resources: List<String> = emptyList(),
@@ -97,6 +110,7 @@ data class GrowthPlanDraft(
     val focusTheme: String,
     val tradition: String,
     val synthesis: String,
+    val milestones: List<GrowthMilestone>,
     val practices: List<String>,
     val resources: List<String>
 )

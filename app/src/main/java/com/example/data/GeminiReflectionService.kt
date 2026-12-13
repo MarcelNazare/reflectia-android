@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.util.Log
+import com.example.model.GrowthMilestone
 import com.example.model.GrowthPlanDraft
 import com.example.model.PhilosophicalAnalysis
 import com.example.model.SocraticMessage
@@ -66,6 +67,18 @@ class GeminiReflectionService {
             "focusTheme" to Schema.string(description = "Short poetic focus theme title, 3 to 6 words"),
             "tradition" to Schema.string(description = "Primary guiding philosophical tradition or synthesis"),
             "synthesis" to Schema.string(description = "Empathetic 2-paragraph narrative synthesizing recurring patterns across the user's reflections"),
+            "milestones" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "phaseNumber" to Schema.integer(description = "Phase number 1, 2, or 3"),
+                        "phaseTitle" to Schema.string(description = "Phase name e.g. Foundation, Deepening, Integration"),
+                        "milestoneTitle" to Schema.string(description = "Actionable milestone title"),
+                        "description" to Schema.string(description = "Detailed milestone description and guidance based on reflection insights"),
+                        "associatedPractice" to Schema.string(description = "Concrete daily or weekly practice for this milestone")
+                    )
+                ),
+                description = "3 to 4 sequential developmental milestones forming a personalized roadmap"
+            ),
             "practices" to Schema.array(
                 items = Schema.string(),
                 description = "4 to 5 concrete, actionable daily or weekly reflective practices"
@@ -270,6 +283,30 @@ class GeminiReflectionService {
         }
 
         val json = JSONObject(jsonString)
+        val milestonesArray = json.optJSONArray("milestones")
+        val milestones = buildList {
+            if (milestonesArray != null) {
+                for (i in 0 until milestonesArray.length()) {
+                    val mObj = milestonesArray.optJSONObject(i)
+                    if (mObj != null) {
+                        val milestoneTitle = mObj.optString("milestoneTitle").trim()
+                        if (milestoneTitle.isNotEmpty()) {
+                            add(
+                                GrowthMilestone(
+                                    id = "milestone_${i}",
+                                    phaseNumber = mObj.optInt("phaseNumber", 1),
+                                    phaseTitle = mObj.optString("phaseTitle", "Phase ${i + 1}").trim(),
+                                    milestoneTitle = milestoneTitle,
+                                    description = mObj.optString("description").trim(),
+                                    associatedPractice = mObj.optString("associatedPractice").trim(),
+                                    isCompleted = false
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
         val practicesArray = json.optJSONArray("practices")
         val practices = buildList {
             if (practicesArray != null) {
@@ -293,6 +330,7 @@ class GeminiReflectionService {
             focusTheme = json.optString("focusTheme", "Cultivating Inner Clarity").trim(),
             tradition = json.optString("tradition", "Stoicism & Phenomenology").trim(),
             synthesis = json.optString("synthesis", "").trim(),
+            milestones = milestones.take(10),
             practices = practices.take(10),
             resources = resources.take(10)
         )
