@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Reflectia</string>
+    <string name="auth_tagline">A quiet space for philosophical self-reflection, Socratic inquiry, and personal growth.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="nav_thoughts">Thoughts</string>
+    <string name="nav_growth">Growth</string>
+    <string name="nav_commons">Commons</string>
+    <string name="your_thoughts_line1">Your</string>
+    <string name="your_thoughts_line2">Thoughts</string>
+    <string name="search_placeholder">search</string>
+    <string name="compose_title_hint">Give this thought a headline...</string>
+    <string name="compose_body_hint">What is weighing on your mind, or sparking curiosity today?</string>
+    <string name="delete_label">delete</string>
+    <string name="share_anonymously_label">Share anonymously to Commons</string>
+    <string name="analyze_on_save_label">Philosophical analysis with Gemini</string>
+</resources>

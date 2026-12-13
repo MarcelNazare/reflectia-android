@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's private profile and anonymous philosophical alias.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name for personal welcome header."
+        },
+        "anonymousAlias": {
+          "type": "string",
+          "description": "Anonymous philosophical pseudonym used when optionally sharing to Commons."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "anonymousAlias", "createdAt", "updatedAt"]
+    },
+    "Thought": {
+      "title": "Thought",
+      "description": "A personal reflection entry with optional Gemini philosophical analysis.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching the parent user document."
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise title of the thought."
+        },
+        "content": {
+          "type": "string",
+          "description": "Full reflection body written by the user."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Category tag such as mind, work, home, purpose, or heart."
+        },
+        "mood": {
+          "type": "string",
+          "description": "Optional emotional state tag."
+        },
+        "sharedAnonymously": {
+          "type": "boolean",
+          "description": "Whether this thought has been shared anonymously to Commons."
+        },
+        "communityPostId": {
+          "type": "string",
+          "description": "Optional ID of the linked community post."
+        },
+        "analysisTradition": {
+          "type": "string",
+          "description": "Philosophical tradition identified by Gemini."
+        },
+        "analysisInsight": {
+          "type": "string",
+          "description": "Empathetic philosophical analysis from Gemini."
+        },
+        "analysisQuestion": {
+          "type": "string",
+          "description": "Socratic prompt for deeper self-inquiry."
+        },
+        "analysisPractice": {
+          "type": "string",
+          "description": "Actionable mindfulness or reflective exercise."
+        },
+        "analysisResources": {
+          "type": "array",
+          "description": "Up to 5 recommended philosophical readings or practices."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "content", "tag", "sharedAnonymously", "createdAt", "updatedAt"]
+    },
+    "GrowthPlan": {
+      "title": "GrowthPlan",
+      "description": "Personalized growth plan synthesized by Gemini from user thoughts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching the parent user document."
+        },
+        "focusTheme": {
+          "type": "string",
+          "description": "Central growth theme."
+        },
+        "tradition": {
+          "type": "string",
+          "description": "Guiding philosophical tradition."
+        },
+        "synthesis": {
+          "type": "string",
+          "description": "Narrative synthesis of recent reflections and growth direction."
+        },
+        "practiceTitles": {
+          "type": "array",
+          "description": "List of actionable practices (up to 10)."
+        },
+        "completedPractices": {
+          "type": "array",
+          "description": "List of completed practice titles (up to 10)."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Recommended readings and resources (up to 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "focusTheme", "tradition", "synthesis", "practiceTitles", "completedPractices", "resources", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Anonymized reflection shared optionally by a user to the Commons.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Internal author UID for ownership verification; never shown in UI."
+        },
+        "anonymousAlias": {
+          "type": "string",
+          "description": "Non-identifying philosophical alias."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reflection title."
+        },
+        "content": {
+          "type": "string",
+          "description": "Shared reflection content."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Category tag."
+        },
+        "analysisSnippet": {
+          "type": "string",
+          "description": "Optional brief philosophical insight shared with the post."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Explicit public visibility marker for secure list queries."
+        },
+        "resonanceCount": {
+          "type": "integer",
+          "description": "Number of empathetic resonances received."
+        },
+        "commentCount": {
+          "type": "integer",
+          "description": "Number of reflective comments."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["authorId", "anonymousAlias", "title", "content", "tag", "visibility", "resonanceCount", "commentCount", "createdAt", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Anonymous reflective response on a community post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "description": "Parent community post ID."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Internal author UID for ownership checks."
+        },
+        "anonymousAlias": {
+          "type": "string",
+          "description": "Non-identifying philosophical alias."
+        },
+        "body": {
+          "type": "string",
+          "description": "Comment text."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Explicit public visibility marker for secure list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["postId", "authorId", "anonymousAlias", "body", "visibility", "createdAt", "updatedAt"]
+    },
+    "CommunityResonance": {
+      "title": "CommunityResonance",
+      "description": "Per-user marker indicating resonance on a community post.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the user who resonated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and anonymous alias."
+    },
+    "/users/{userId}/thoughts/{thoughtId}": {
+      "schema": { "$ref": "#/entities/Thought" },
+      "description": "User's private thoughts and Gemini philosophical analyses."
+    },
+    "/users/{userId}/growth_plans/{planId}": {
+      "schema": { "$ref": "#/entities/GrowthPlan" },
+      "description": "User's personalized growth plans and practice progress."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Optional anonymously shared reflections for community discussion."
+    },
+    "/community_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Anonymous reflective discussion comments on a shared post."
+    },
+    "/community_posts/{postId}/resonances/{userId}": {
+      "schema": { "$ref": "#/entities/CommunityResonance" },
+      "description": "Tracks whether a user has resonated with a community post."
+    }
+  }
+}

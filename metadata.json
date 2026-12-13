@@ -1,0 +1,6 @@
+{
+  "name": "Reflectia",
+  "description": "A philosophical thought-taking and self-reflection app with Gemini insights, personalized growth plans, and anonymous community sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

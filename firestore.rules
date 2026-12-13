@@ -1,0 +1,293 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list &&
+             listVal.size() <= maxItems &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // Entity validation helpers
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.anonymousAlias is string && data.anonymousAlias.size() >= 2 && data.anonymousAlias.size() <= 40;
+    }
+
+    function isValidThought(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 10000 &&
+             data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 40 &&
+             data.sharedAnonymously is bool &&
+             (!('mood' in data) || (data.mood is string && data.mood.size() <= 40)) &&
+             (!('communityPostId' in data) || (data.communityPostId is string && data.communityPostId.size() <= 128)) &&
+             (!('analysisTradition' in data) || (data.analysisTradition is string && data.analysisTradition.size() <= 120)) &&
+             (!('analysisInsight' in data) || (data.analysisInsight is string && data.analysisInsight.size() <= 5000)) &&
+             (!('analysisQuestion' in data) || (data.analysisQuestion is string && data.analysisQuestion.size() <= 1000)) &&
+             (!('analysisPractice' in data) || (data.analysisPractice is string && data.analysisPractice.size() <= 1000)) &&
+             (!('analysisResources' in data) || isValidStringList(data.analysisResources, 5));
+    }
+
+    function isValidGrowthPlan(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.focusTheme is string && data.focusTheme.size() >= 1 && data.focusTheme.size() <= 200 &&
+             data.tradition is string && data.tradition.size() >= 1 && data.tradition.size() <= 120 &&
+             data.synthesis is string && data.synthesis.size() >= 1 && data.synthesis.size() <= 5000 &&
+             isValidStringList(data.practiceTitles, 10) &&
+             isValidStringList(data.completedPractices, 10) &&
+             isValidStringList(data.resources, 10);
+    }
+
+    function isValidCommunityPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.anonymousAlias is string && data.anonymousAlias.size() >= 2 && data.anonymousAlias.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 5000 &&
+             data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 40 &&
+             data.visibility == 'public' &&
+             data.resonanceCount is int && data.resonanceCount >= 0 &&
+             data.commentCount is int && data.commentCount >= 0 &&
+             (!('analysisSnippet' in data) || (data.analysisSnippet is string && data.analysisSnippet.size() <= 1000));
+    }
+
+    function isValidCommunityComment(data) {
+      return data.postId is string && data.postId.size() >= 1 && data.postId.size() <= 128 &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.anonymousAlias is string && data.anonymousAlias.size() >= 2 && data.anonymousAlias.size() <= 40 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
+             data.visibility == 'public';
+    }
+
+    // 1. User profiles & private subcollections
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'anonymousAlias', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'anonymousAlias', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'anonymousAlias', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      // Private user thoughts
+      match /thoughts/{thoughtId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(thoughtId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(thoughtId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'tag', 'sharedAnonymously', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'content', 'tag', 'mood',
+                           'sharedAnonymously', 'communityPostId',
+                           'analysisTradition', 'analysisInsight', 'analysisQuestion',
+                           'analysisPractice', 'analysisResources',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidThought(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(thoughtId) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidThought(incoming()) &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'content', 'tag', 'mood',
+                           'sharedAnonymously', 'communityPostId',
+                           'analysisTradition', 'analysisInsight', 'analysisQuestion',
+                           'analysisPractice', 'analysisResources',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(thoughtId) && isOwner(userId);
+      }
+
+      // Personalized growth plans
+      match /growth_plans/{planId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(planId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'focusTheme', 'tradition', 'synthesis',
+                           'practiceTitles', 'completedPractices', 'resources',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'focusTheme', 'tradition', 'synthesis',
+                           'practiceTitles', 'completedPractices', 'resources',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGrowthPlan(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(planId) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidGrowthPlan(incoming()) &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'focusTheme', 'tradition', 'synthesis',
+                           'practiceTitles', 'completedPractices', 'resources',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(planId) && isOwner(userId);
+      }
+    }
+
+    // 2. Optional anonymous community posts
+    match /community_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) &&
+                    (existing().visibility == 'public' || existing().authorId == request.auth.uid);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().visibility == 'public' &&
+                       incoming().resonanceCount == 0 &&
+                       incoming().commentCount == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'anonymousAlias', 'title', 'content', 'tag',
+                         'visibility', 'resonanceCount', 'commentCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'anonymousAlias', 'title', 'content', 'tag',
+                         'analysisSnippet', 'visibility', 'resonanceCount', 'commentCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                         // Owner edit action
+                         (existing().authorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'title', 'content', 'tag', 'analysisSnippet', 'updatedAt'
+                          ])) ||
+                         // Resonance toggle action
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['resonanceCount', 'updatedAt']) &&
+                          (incoming().resonanceCount == existing().resonanceCount + 1 ||
+                           (existing().resonanceCount > 0 && incoming().resonanceCount == existing().resonanceCount - 1))) ||
+                         // Comment counter increment action
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt']) &&
+                          incoming().commentCount == existing().commentCount + 1)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+                      (existing().visibility == 'public' || existing().authorId == request.auth.uid);
+        allow list: if isSignedIn() && isValidId(postId) && existing().visibility == 'public';
+
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         exists(/databases/$(database)/documents/community_posts/$(postId)) &&
+                         incoming().postId == postId &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().visibility == 'public' &&
+                         incoming().keys().hasAll([
+                           'postId', 'authorId', 'anonymousAlias', 'body', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'postId', 'authorId', 'anonymousAlias', 'body', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCommunityComment(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+                         existing().authorId == request.auth.uid;
+      }
+
+      match /resonances/{userId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(postId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(userId) &&
+                         isOwner(userId) &&
+                         exists(/databases/$(database)/documents/community_posts/$(postId)) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(userId) && isOwner(userId);
+      }
+    }
+  }
+}
