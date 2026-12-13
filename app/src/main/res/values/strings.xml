@@ -13,4 +13,5 @@
     <string name="delete_label">delete</string>
     <string name="share_anonymously_label">Share anonymously to Commons</string>
     <string name="analyze_on_save_label">Philosophical analysis with Gemini</string>
+    <string name="default_web_client_id">145584884432-u0i0oen8lg3uekeltuicaiq6tqn9hqhg.apps.googleusercontent.com</string>
 </resources>
