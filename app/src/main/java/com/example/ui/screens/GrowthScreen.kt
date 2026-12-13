@@ -253,7 +253,7 @@ fun GrowthScreen(
                                                 )
                                             }
                                             if (plan.milestones.isNotEmpty()) {
-                                                val completedMilestones = plan.milestones.count { it.isCompleted }
+                                                val completedMilestones = plan.milestones.count { it.completed }
                                                 Text(
                                                     text = "$completedMilestones / ${plan.milestones.size} Milestones",
                                                     style = MaterialTheme.typography.labelMedium,
@@ -277,7 +277,7 @@ fun GrowthScreen(
                                         )
 
                                         if (plan.milestones.isNotEmpty()) {
-                                            val doneCount = plan.milestones.count { it.isCompleted }
+                                            val doneCount = plan.milestones.count { it.completed }
                                             val progress = doneCount.toFloat() / plan.milestones.size.toFloat()
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Row(
@@ -471,7 +471,7 @@ private fun MilestoneCard(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
             0.5.dp,
-            if (milestone.isCompleted) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
+            if (milestone.completed) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
             else MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier
@@ -505,16 +505,16 @@ private fun MilestoneCard(
                     }
                 }
                 Icon(
-                    imageVector = if (milestone.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                    contentDescription = if (milestone.isCompleted) "Milestone completed" else "Mark milestone complete",
-                    tint = if (milestone.isCompleted) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                    imageVector = if (milestone.completed) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = if (milestone.completed) "Milestone completed" else "Mark milestone complete",
+                    tint = if (milestone.completed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Text(
                 text = milestone.milestoneTitle,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (milestone.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                color = if (milestone.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             )
 
             if (milestone.description.isNotBlank()) {

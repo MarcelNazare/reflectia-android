@@ -389,12 +389,21 @@ class ReflectiaRepository(
             val safeTheme = draft.focusTheme.trim().ifBlank { "Cultivating Stillness" }.take(200)
             val safeTradition = draft.tradition.trim().ifBlank { "Stoicism & Mindfulness" }.take(120)
             val safeSynthesis = draft.synthesis.trim().ifBlank { "Continue noticing your thoughts with compassion." }.take(5000)
-            val safeMilestones = draft.milestones.take(10)
+            val safeMilestones = draft.milestones.take(10).map { m ->
+                mapOf(
+                    "id" to m.id,
+                    "phaseNumber" to m.phaseNumber,
+                    "phaseTitle" to m.phaseTitle.take(100),
+                    "milestoneTitle" to m.milestoneTitle.take(200),
+                    "description" to m.description.take(1000),
+                    "associatedPractice" to m.associatedPractice.take(300),
+                    "completed" to m.completed
+                )
+            }
             val safePractices = draft.practices.take(10).map { it.trim().take(240) }.filter { it.isNotEmpty() }
             val safeResources = draft.resources.take(10).map { it.trim().take(300) }.filter { it.isNotEmpty() }
 
-            val payload = mapOf(
-                "userId" to uid,
+            val updatePayload = mapOf(
                 "focusTheme" to safeTheme,
                 "tradition" to safeTradition,
                 "synthesis" to safeSynthesis,
@@ -406,10 +415,13 @@ class ReflectiaRepository(
             )
 
             if (existing.exists()) {
-                docRef.update(payload).await()
+                docRef.update(updatePayload).await()
             } else {
                 docRef.set(
-                    payload + mapOf("createdAt" to FieldValue.serverTimestamp())
+                    updatePayload + mapOf(
+                        "userId" to uid,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
                 ).await()
             }
             Result.success(Unit)
@@ -462,7 +474,16 @@ class ReflectiaRepository(
             val uid = requireUserId()
             check(uid == userId) { "Signed-in user mismatch" }
             val updatedMilestones = plan.milestones.map { m ->
-                if (m.id == milestoneId) m.copy(isCompleted = !m.isCompleted) else m
+                val newStatus = if (m.id == milestoneId) !m.completed else m.completed
+                mapOf(
+                    "id" to m.id,
+                    "phaseNumber" to m.phaseNumber,
+                    "phaseTitle" to m.phaseTitle.take(100),
+                    "milestoneTitle" to m.milestoneTitle.take(200),
+                    "description" to m.description.take(1000),
+                    "associatedPractice" to m.associatedPractice.take(300),
+                    "completed" to newStatus
+                )
             }
             db.collection("users").document(uid).collection("growth_plans").document("current")
                 .update(

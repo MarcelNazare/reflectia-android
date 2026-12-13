@@ -299,7 +299,7 @@ class GeminiReflectionService {
                                     milestoneTitle = milestoneTitle,
                                     description = mObj.optString("description").trim(),
                                     associatedPractice = mObj.optString("associatedPractice").trim(),
-                                    isCompleted = false
+                                    completed = false
                                 )
                             )
                         }

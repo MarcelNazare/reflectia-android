@@ -117,6 +117,10 @@
           "type": "string",
           "description": "Narrative synthesis of recent reflections and growth direction."
         },
+        "milestones": {
+          "type": "array",
+          "description": "Sequential developmental milestones synthesized by Gemini (up to 10)."
+        },
         "practiceTitles": {
           "type": "array",
           "description": "List of actionable practices (up to 10)."
