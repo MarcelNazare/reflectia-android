@@ -33,19 +33,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
-<<<<<<< HEAD
-
-      - name: Determine Gradle command
-        id: gradle-cmd
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x gradlew
-            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
-          else
-            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
-          fi
-=======
->>>>>>> 7f56b15a747a11ed0493e1043e650fc8edacccc7
 
       - name: Decode upload keystore & Google Services JSON
         env:
@@ -66,11 +53,7 @@ jobs:
           fi
 
       - name: Run unit tests
-<<<<<<< HEAD
-        run: ${{ steps.gradle-cmd.outputs.cmd }} :app:testDebugUnitTest --no-daemon
-=======
         run: gradle :app:testDebugUnitTest --no-daemon
->>>>>>> 7f56b15a747a11ed0493e1043e650fc8edacccc7
 
       - name: Build signed release APK & AAB
         env:
@@ -82,11 +65,7 @@ jobs:
             echo "::error::Missing STORE_PASSWORD or KEY_PASSWORD repository secret."
             exit 1
           fi
-<<<<<<< HEAD
-          ${{ steps.gradle-cmd.outputs.cmd }} :app:assembleRelease :app:bundleRelease --no-daemon
-=======
           gradle :app:assembleRelease :app:bundleRelease --no-daemon
->>>>>>> 7f56b15a747a11ed0493e1043e650fc8edacccc7
 
       - name: Clean up keystore
         if: always()
