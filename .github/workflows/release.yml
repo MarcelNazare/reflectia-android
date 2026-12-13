@@ -31,9 +31,18 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
+      - name: Determine Gradle command
+        id: gradle-cmd
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+          else
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Decode upload keystore
         env:
@@ -46,7 +55,7 @@ jobs:
           echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/my-upload-key.jks"
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: ${{ steps.gradle-cmd.outputs.cmd }} :app:testDebugUnitTest --no-daemon
 
       - name: Build signed release APK & AAB
         env:
@@ -58,7 +67,7 @@ jobs:
             echo "::error::Missing STORE_PASSWORD or KEY_PASSWORD repository secret."
             exit 1
           fi
-          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+          ${{ steps.gradle-cmd.outputs.cmd }} :app:assembleRelease :app:bundleRelease --no-daemon
 
       - name: Clean up keystore
         if: always()
