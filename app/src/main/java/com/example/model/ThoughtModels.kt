@@ -49,8 +49,11 @@ data class GrowthMilestone(
     val milestoneTitle: String = "",
     val description: String = "",
     val associatedPractice: String = "",
-    val isCompleted: Boolean = false
-)
+    val completed: Boolean = false
+) {
+    val isCompleted: Boolean
+        get() = completed
+}
 
 @Keep
 @IgnoreExtraProperties

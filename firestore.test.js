@@ -159,10 +159,22 @@ test("Owner can create, update, list, and delete private thoughts; cross-user ac
   );
 });
 
-test("Owner can manage personalized growth plans; cross-user access denied", async () => {
+test("Owner can manage personalized growth plans with milestones; cross-user access denied", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const now = new Date(Date.now() - 5000);
+
+  const sampleMilestones = [
+    {
+      id: "milestone_0",
+      phaseNumber: 1,
+      phaseTitle: "Phase 1: Foundation",
+      milestoneTitle: "Establish Morning Stillness",
+      description: "Dedicate 5 minutes to mindful breathing before checking screens.",
+      associatedPractice: "Morning 5-minute observation",
+      completed: false,
+    },
+  ];
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("growth_plans").doc("current").set({
@@ -170,6 +182,7 @@ test("Owner can manage personalized growth plans; cross-user access denied", asy
       focusTheme: "Intentional Stillness",
       tradition: "Phenomenology & Mindfulness",
       synthesis: "You are noticing how attention shapes lived reality.",
+      milestones: sampleMilestones,
       practiceTitles: ["Morning 5-minute observation", "Evening gratitude journal"],
       completedPractices: [],
       resources: ["The Phenomenology of Spirit | Hegel | Phenomenology | Deepens perception"],
@@ -180,6 +193,17 @@ test("Owner can manage personalized growth plans; cross-user access denied", asy
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("growth_plans").doc("current").update({
+      milestones: [
+        {
+          id: "milestone_0",
+          phaseNumber: 1,
+          phaseTitle: "Phase 1: Foundation",
+          milestoneTitle: "Establish Morning Stillness",
+          description: "Dedicate 5 minutes to mindful breathing before checking screens.",
+          associatedPractice: "Morning 5-minute observation",
+          completed: true,
+        },
+      ],
       completedPractices: ["Morning 5-minute observation"],
       updatedAt: new Date(Date.now() - 1000),
     })
